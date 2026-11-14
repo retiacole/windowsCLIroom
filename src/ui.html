@@ -11,13 +11,13 @@
 <body>
   <a class="skip" href="#main">本文へ / Skip to content</a>
   <header class="topbar">
-    <button id="brand" class="brand" aria-label="windowsCLIroom home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>windows<span class="brand-cli">CLI</span>room</span><span class="version">0.1.7</span></button>
-    <nav aria-label="Main"><button id="home-button" class="nav-button"></button><button id="sandbox-button" class="nav-button"></button><button id="reference-button" class="nav-button"></button><button id="language-button" class="language" lang="en">EN</button><button id="menu-button" class="menu-button" aria-label="Settings / 設定">☰</button></nav>
+    <button id="brand" class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>windows<span class="brand-cli">CLI</span>room</span><span class="version">0.1.7</span></button>
+    <nav aria-label="Main"><button id="home-button" class="nav-button"></button><button id="sandbox-button" class="nav-button"></button><button id="reference-button" class="nav-button"></button><button id="language-button" class="language" lang="en">EN</button><button id="menu-button" class="menu-button">☰</button></nav>
   </header>
   <div id="storage-warning" class="notice warning" role="status" hidden></div>
   <main id="main" tabindex="-1"></main>
   <footer id="footer"></footer>
-  <dialog id="dialog"><div class="dialog-head"><h2 id="dialog-title"></h2><button id="dialog-close" class="icon-button" aria-label="閉じる / Close">×</button></div><div id="dialog-body"></div></dialog>
+  <dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-head"><h2 id="dialog-title"></h2><button id="dialog-close" class="icon-button" aria-label="閉じる / Close">×</button></div><div id="dialog-body"></div></dialog>
   <input id="import-file" type="file" accept="application/json,.json" hidden>
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   <noscript>JavaScriptを有効にしてください。この教材は端末やネットワークへアクセスしません。 / Enable JavaScript to use this offline simulator.</noscript>
