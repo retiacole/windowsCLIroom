@@ -163,6 +163,12 @@ Chromium の代わりにインストール済みの Chrome を使う場合は、
 - [Microsoft Learn — Netsh commands for WinHTTP](https://learn.microsoft.com/en-us/windows/win32/winhttp/netsh-exe-commands)
 - [Microsoft Learn — Windows Time service tools and settings](https://learn.microsoft.com/en-us/windows-server/networking/windows-time-service/windows-time-service-tools-and-settings)
 
+## 質問・不具合の報告
+
+[**質問・不具合を報告する**](https://github.com/retiacole/windowsCLIroom/issues/new/choose)
+
+教材で分かりにくかった点や改善案、動作の問題はGitHub Issuesへお寄せください。リンク先で「質問・改善提案」または「不具合の報告」を選べます。日本語・英語どちらでも受け付けています。投稿にはGitHubアカウントが必要で、内容は公開されます。会社の機密情報や個人情報は含めないでください。
+
 ## English
 
 **windowsCLIroom** is a Japanese/English learning simulator for everyday Windows IT troubleshooting. Open `windowsCLIroom.html` directly in a browser. The single HTML file works offline and requires no account, installation, or server.
@@ -182,5 +188,11 @@ Progress is saved in browser storage. Use **Settings & progress → Export progr
 An unmet task shows a bilingual checklist of commands, ordering, current state, report contents and interpretation. Input hints identify full-width characters and smart quotes before execution without rewriting literal text. Full-width spaces do not separate arguments. Compact spellings such as `cd..`, `cd\`, `dir/a` and `ipconfig/all`, and documented command alternatives, are accepted. `localhost` is modeled as IPv4; real Windows may use IPv6 `::1`.
 
 Development requires Node.js 22+. Run `node build.js` and `npm test`. For browser checks, install the development dependencies and Chromium, then run `npm run test:browser`. Manual comparison against a real Windows 11 / AD DS environment is still pending. `docs/index.html` is prepared for GitHub Pages. Select the `main` branch and `/docs` as the Pages source when publishing.
+
+### Questions and feedback
+
+[**Ask a question or report a problem**](https://github.com/retiacole/windowsCLIroom/issues/new/choose)
+
+Use GitHub Issues for questions, suggestions, or problems with the course. Choose “Question or suggestion” or “Bug report” on the next page. Japanese and English are welcome. Posting requires a GitHub account, and posts are public. Please leave out confidential or personal information.
 
 MIT License. See [LICENSE](LICENSE).
