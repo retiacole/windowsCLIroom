@@ -56,6 +56,24 @@ test('wrong DNS leaves IP connectivity intact; explicit DNS query bypasses confi
   assert.match(run(s, 'netsh', 'interface', 'ipv4', 'show', 'config').stdout, /Statically Configured DNS Servers:\s+192\.0\.2\.53/);
 });
 
+test('DHCP renewal reports success and advances the displayed lease without changing the IP or manual DNS', () => {
+  const s = session('dns-wrong');
+  const before = run(s, 'ipconfig', '/all').stdout;
+  const readLease = stdout => stdout.split('\n').filter(line => /Lease (Obtained|Expires)/.test(line));
+  const initialLease = readLease(before);
+  assert.equal(initialLease.length, 2);
+  const renewal = run(s, 'ipconfig', '/renew', 'Wi-Fi');
+  assert.equal(renewal.code, 0);
+  assert.match(renewal.stdout, /DHCP lease renewed for Wi-Fi/);
+  const after = run(s, 'ipconfig', '/all').stdout;
+  assert.notDeepEqual(readLease(after), initialLease);
+  assert.equal(after.replace(/^.*Lease (Obtained|Expires).*\n/gm, ''), before.replace(/^.*Lease (Obtained|Expires).*\n/gm, ''));
+  const restored = Network.restore(JSON.parse(JSON.stringify(s.net)), 'dns-wrong');
+  assert.deepEqual(readLease(run({net: restored}, 'ipconfig', '/all').stdout), readLease(after));
+  assert.equal(run(s, 'ipconfig', '/renew').code, 0);
+  assert.notDeepEqual(readLease(run(s, 'ipconfig', '/all').stdout), readLease(after));
+  assert.doesNotMatch(run(session('wifi-off'), 'ipconfig', '/all').stdout, /Lease (Obtained|Expires)/);
+});
 test('DNS cache and server queries differ until flush, and curl uses system resolution', () => {
   const s = session('dns-cache');
   const cached = JSON.stringify(s.net.cache);
@@ -292,6 +310,17 @@ test('restoring a session preserves legitimate cache, renewal and policy transit
   }
 });
 
+test('the largest stored renewal count still produces finite lease dates', () => {
+  const raw = JSON.parse(JSON.stringify(Network.seed('base')));
+  raw.adapter.leaseRenewals = 1_000_000;
+  const inspected = run({net: Network.restore(raw, 'base')}, 'ipconfig', '/all');
+  assert.equal(inspected.code, 0);
+  assert.match(inspected.stdout, /Lease Obtained.*2055-05-05 16:00:00 UTC/);
+  assert.match(inspected.stdout, /Lease Expires.*2055-05-06 00:00:00 UTC/);
+  raw.adapter.leaseRenewals += 1;
+  assert.throws(() => Network.restore(raw, 'base'), /Invalid saved network state/);
+});
+
 test('restoring a session rejects arbitrary destinations, altered model and injected objects', () => {
   const cases = [
     net => { net.adapter.dns = '8.8.8.8'; },
@@ -302,6 +331,7 @@ test('restoring a session rejects arbitrary destinations, altered model and inje
     net => { net.cache = new Array(5).fill({name: 'example.com', address: '192.0.2.80', ttl: 300}); },
     net => { net.domain.policyCurrent = false; },
     net => { net.adapter.leaseRenewals = Infinity; },
+    net => { net.adapter.leaseRenewals = '1'; },
     net => { net.domain.refreshes = -1; },
     net => { net.adapter = Object.create({ip: '10.20.0.14'}); },
     net => { Object.defineProperty(net, '__proto__', {value: {}, enumerable: true}); }

@@ -90,6 +90,10 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
   const fail = (stderr, code = 1) => ({stdout: '', stderr, code});
   const unsupported = (syntax) => ({...fail('Simulator: unsupported command or option. Supported: ' + syntax), unsupported: true});
   const lines = (items) => items.join('\n');
+  const INITIAL_LEASE_TIME = Date.UTC(2026, 9, 28);
+  const LEASE_DURATION_MS = 8 * 60 * 60_000;
+  const LEASE_RENEWAL_STEP_MS = 15 * 60_000;
+  const leaseTime = ms => new Date(ms).toISOString().replace('T', ' ').replace('.000Z', ' UTC');
 
   function seed(scenario) {
     const s = SCENARIOS.includes(scenario) ? scenario : 'base';
@@ -211,7 +215,17 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
     if (!a.connected) out.push('   Media State . . . . . . . . . . . : Media disconnected');
     else {
       out.push('   IPv4 Address. . . . . . . . . . . : ' + a.ip, '   Subnet Mask . . . . . . . . . . . : ' + a.mask, '   Default Gateway . . . . . . . . . : ' + a.gateway);
-      if (all) out.push('   DHCP Server . . . . . . . . . . . : ' + a.gateway, '   DNS Servers . . . . . . . . . . . : ' + a.dns, '   NetBIOS over Tcpip. . . . . . . . : Enabled');
+      if (all) {
+        // Derive the lab clock from the saved renewal count.
+        const obtained = INITIAL_LEASE_TIME + a.leaseRenewals * LEASE_RENEWAL_STEP_MS;
+        out.push(
+          '   Lease Obtained. . . . . . . . . . : ' + leaseTime(obtained),
+          '   Lease Expires . . . . . . . . . . : ' + leaseTime(obtained + LEASE_DURATION_MS),
+          '   DHCP Server . . . . . . . . . . . : ' + a.gateway,
+          '   DNS Servers . . . . . . . . . . . : ' + a.dns,
+          '   NetBIOS over Tcpip. . . . . . . . : Enabled'
+        );
+      }
     }
     if (net.vpn.connected && !wifiOnly) {
       out.push('', 'PPP adapter CORP-VPN:', '', '   Connection-specific DNS Suffix  . : corp.example');
@@ -242,7 +256,7 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
     if (mode === '/renew') {
       if (!net.adapter.connected) return fail('No operation can be performed on Wi-Fi while it has its media disconnected.');
       net.adapter.leaseRenewals += 1;
-      return ok(adapterText(net, false, args.length === 2), ['DHCP lease renewed; manually configured DNS is unchanged']);
+      return ok(adapterText(net, false, args.length === 2) + '\n\n[Simulator] DHCP lease renewed for ' + net.adapter.name + '.', ['DHCP lease renewed; manually configured DNS is unchanged']);
     }
     return unsupported(usage);
   }
@@ -1923,7 +1937,7 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
       explanation: [t('DHCP は IP アドレスなどの設定を配布する仕組みです。ipconfig /renew は DHCP を利用する接続のリース更新を要求します。静的設定の修復や Web アプリの復旧をする万能コマンドではありません。', 'DHCP distributes settings such as IP addresses. ipconfig /renew requests a lease renewal for DHCP-configured connections. It is not a universal repair for static configuration or a web application.'), t('実機では接続への影響を確認し、管理者として開いたコマンドプロンプトで組織の運用手順に沿って実行します。この課題では更新が許可された演習 PC で、更新前後の設定を確認します。', 'On a real PC, assess connectivity impact and use an elevated Command Prompt in accordance with your organization’s procedures. This task uses an approved practice PC and compares settings before and after renewal.')],
       task: t('ipconfig /all を確認し、/renew を実行した後、もう一度 /all で設定を確認してください。', 'Inspect ipconfig /all, run /renew, then inspect /all again.'),
       example: { command: 'ipconfig /renew', note: t('新しいアドレスになるとは限りません。同じアドレスで更新されることもあります。', 'Renewal may retain the same address; a new address is not guaranteed.') },
-      hints: [t('変更前を ipconfig /all で確認します。', 'Inspect the initial state with ipconfig /all.'), t('更新は ipconfig /renew です。', 'Renew with ipconfig /renew.'), t('最後に ipconfig /all を再実行して、アドレスと DNS を読みます。', 'Run ipconfig /all again and inspect the address and DNS settings.')],
+      hints: [t('変更前を ipconfig /all で確認します。', 'Inspect the initial state with ipconfig /all.'), t('更新は ipconfig /renew です。', 'Renew with ipconfig /renew.'), t('最後に ipconfig /all を再実行して、リースの取得時刻・期限とアドレス、DNS を比べます。', 'Run ipconfig /all again and compare the lease times, address, and DNS settings.')],
       solution: ['ipconfig /all', 'ipconfig /renew', 'ipconfig /all'], success: t('更新操作の完了と、更新後の設定を分けて確認できました。', 'You checked both completion of the renewal and the resulting settings.'),
       verify: { commands: [check('ipconfig', ['/renew']), check('ipconfig', ['/all'])], orderedCommands: [check('ipconfig', ['/all']), recheck('ipconfig', ['/renew']), check('ipconfig', ['/all'])] },
       question: ask(t('更新後も同じ IP アドレスだったら？', 'What if the address is unchanged after renewal?'), t('更新は「必ず新しい番号に変える」操作ではありません。元の症状が改善したかは別途再確認します。', 'Renewal does not mean “always get a new number.” Recheck the original symptom separately.'))

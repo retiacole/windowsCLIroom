@@ -18,6 +18,10 @@
   const fail = (stderr, code = 1) => ({stdout: '', stderr, code});
   const unsupported = (syntax) => ({...fail('Simulator: unsupported command or option. Supported: ' + syntax), unsupported: true});
   const lines = (items) => items.join('\n');
+  const INITIAL_LEASE_TIME = Date.UTC(2026, 9, 28);
+  const LEASE_DURATION_MS = 8 * 60 * 60_000;
+  const LEASE_RENEWAL_STEP_MS = 15 * 60_000;
+  const leaseTime = ms => new Date(ms).toISOString().replace('T', ' ').replace('.000Z', ' UTC');
 
   function seed(scenario) {
     const s = SCENARIOS.includes(scenario) ? scenario : 'base';
@@ -139,7 +143,17 @@
     if (!a.connected) out.push('   Media State . . . . . . . . . . . : Media disconnected');
     else {
       out.push('   IPv4 Address. . . . . . . . . . . : ' + a.ip, '   Subnet Mask . . . . . . . . . . . : ' + a.mask, '   Default Gateway . . . . . . . . . : ' + a.gateway);
-      if (all) out.push('   DHCP Server . . . . . . . . . . . : ' + a.gateway, '   DNS Servers . . . . . . . . . . . : ' + a.dns, '   NetBIOS over Tcpip. . . . . . . . : Enabled');
+      if (all) {
+        // Derive the lab clock from the saved renewal count.
+        const obtained = INITIAL_LEASE_TIME + a.leaseRenewals * LEASE_RENEWAL_STEP_MS;
+        out.push(
+          '   Lease Obtained. . . . . . . . . . : ' + leaseTime(obtained),
+          '   Lease Expires . . . . . . . . . . : ' + leaseTime(obtained + LEASE_DURATION_MS),
+          '   DHCP Server . . . . . . . . . . . : ' + a.gateway,
+          '   DNS Servers . . . . . . . . . . . : ' + a.dns,
+          '   NetBIOS over Tcpip. . . . . . . . : Enabled'
+        );
+      }
     }
     if (net.vpn.connected && !wifiOnly) {
       out.push('', 'PPP adapter CORP-VPN:', '', '   Connection-specific DNS Suffix  . : corp.example');
@@ -170,7 +184,7 @@
     if (mode === '/renew') {
       if (!net.adapter.connected) return fail('No operation can be performed on Wi-Fi while it has its media disconnected.');
       net.adapter.leaseRenewals += 1;
-      return ok(adapterText(net, false, args.length === 2), ['DHCP lease renewed; manually configured DNS is unchanged']);
+      return ok(adapterText(net, false, args.length === 2) + '\n\n[Simulator] DHCP lease renewed for ' + net.adapter.name + '.', ['DHCP lease renewed; manually configured DNS is unchanged']);
     }
     return unsupported(usage);
   }
