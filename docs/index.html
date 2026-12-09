@@ -570,7 +570,7 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
     ['exit', 'exit', '教材の終了方法を案内', 'Explain how to leave the simulator'],
     ['echo', 'echo text', '文字列を表示（> と >> でファイルに記録）', 'Print text; use > or >> to save it'],
     ['cd', 'cd [/d] [path] | D:', '現在のフォルダーを表示・移動', 'Show or change the working directory'],
-    ['dir', 'dir [path] [/a] [/b] [/s]', 'フォルダーの内容を表示', 'List files and directories'],
+    ['dir', 'dir [path] [/a] [/b] [/s]', 'フォルダーの内容を表示（要点の抜粋）。/b は名前だけを表示します。', 'List files and directories with selected fields. /b lists names only.'],
     ['type', 'type file [file ...]', 'テキストファイルの内容を表示', 'Display text file contents'],
     ['more', 'more [file] | command | more', 'テキストを表示（この演習ではページ分割なし）', 'Display text (without interactive pagination in this simulator)'],
     ['findstr', 'findstr [/i] [/n] [/l] [/c:"literal text"] pattern [file ...]', '文字列を含む行を抽出（リテラル検索のみ）', 'Filter matching lines; this simulator supports literal search only'],
@@ -861,7 +861,10 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
         let files = target.dir ? Object.values(session.files).filter(f => f.path.toLowerCase() !== path.toLowerCase() && (options.has('/s') ? f.path.toLowerCase().startsWith(path.toLowerCase().replace(/\\$/, '') + '\\') : parent(f.path).toLowerCase() === path.toLowerCase())) : [target];
         files.sort((a, b) => a.path.localeCompare(b.path, 'en'));
         if (options.has('/b')) return ok(files.map(f => options.has('/s') ? f.path : basename(f.path)).join('\n') + (files.length ? '\n' : ''));
-        return ok(' Volume in drive ' + path[0] + ' is ' + (path[0] === 'C' ? 'Windows' : 'Support') + '\n Directory of ' + path + '\n\n' + files.map(f => '10/28/2026  09:00 AM    ' + (f.dir ? '<DIR>         ' : String(f.content.length).padStart(14) + ' ') + (options.has('/s') ? f.path : basename(f.path))).join('\n') + '\n' + files.filter(f => !f.dir).length + ' File(s)\n' + files.filter(f => f.dir).length + ' Dir(s)\n');
+        const notice = context.interactive ? (language === 'ja'
+          ? '[シミュレーター] ディレクトリ一覧の抜粋です。\n'
+          : '[Simulator] Directory listing (excerpt).\n') : '';
+        return ok(notice + ' Volume in drive ' + path[0] + ' is ' + (path[0] === 'C' ? 'Windows' : 'Support') + '\n Directory of ' + path + '\n\n' + files.map(f => '10/28/2026  09:00 AM    ' + (f.dir ? '<DIR>         ' : String(f.content.length).padStart(14) + ' ') + (options.has('/s') ? f.path : basename(f.path))).join('\n') + '\n' + files.filter(f => !f.dir).length + ' File(s)\n' + files.filter(f => f.dir).length + ' Dir(s)\n');
       }
       case 'type':
         if (!args.length || args.some(a => a.startsWith('/'))) return unsupported(name);
@@ -1067,7 +1070,7 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
       let stdin = '';
       for (const segment of segments) {
         const command = segment.tokens[0], name = canonical(command), args = segment.tokens.slice(1);
-        const cwd = session.cwd, context = { language, resolvedPaths: [] };
+        const cwd = session.cwd, context = { language, resolvedPaths: [], interactive: segments.length === 1 && !segment.redir };
         let answer, outputMetadata = {};
         try {
           let outputPath;
@@ -1935,7 +1938,7 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
       id: 'renew-dhcp-lease', track: 'recovery', title: t('47 · DHCP を更新して再確認', '47 · Renew DHCP and recheck'),
       goal: t('DHCP 更新の用途と影響を理解する。', 'Understand when a DHCP renewal is relevant and what it can affect.'),
       explanation: [t('DHCP は IP アドレスなどの設定を配布する仕組みです。ipconfig /renew は DHCP を利用する接続のリース更新を要求します。静的設定の修復や Web アプリの復旧をする万能コマンドではありません。', 'DHCP distributes settings such as IP addresses. ipconfig /renew requests a lease renewal for DHCP-configured connections. It is not a universal repair for static configuration or a web application.'), t('実機では接続への影響を確認し、管理者として開いたコマンドプロンプトで組織の運用手順に沿って実行します。この課題では更新が許可された演習 PC で、更新前後の設定を確認します。', 'On a real PC, assess connectivity impact and use an elevated Command Prompt in accordance with your organization’s procedures. This task uses an approved practice PC and compares settings before and after renewal.')],
-      task: t('ipconfig /all を確認し、/renew を実行した後、もう一度 /all で設定を確認してください。', 'Inspect ipconfig /all, run /renew, then inspect /all again.'),
+      task: t('ipconfig /all でリースを確認し、/renew を実行してから、もう一度 /all で Lease Obtained（取得時刻）と Lease Expires（期限）を比べてください。2つの時刻の差がリース期間です。', 'Inspect the lease with ipconfig /all, run /renew, then compare Lease Obtained and Lease Expires with /all again. The difference between the two timestamps is the lease duration.'),
       example: { command: 'ipconfig /renew', note: t('新しいアドレスになるとは限りません。同じアドレスで更新されることもあります。', 'Renewal may retain the same address; a new address is not guaranteed.') },
       hints: [t('変更前を ipconfig /all で確認します。', 'Inspect the initial state with ipconfig /all.'), t('更新は ipconfig /renew です。', 'Renew with ipconfig /renew.'), t('最後に ipconfig /all を再実行して、リースの取得時刻・期限とアドレス、DNS を比べます。', 'Run ipconfig /all again and compare the lease times, address, and DNS settings.')],
       solution: ['ipconfig /all', 'ipconfig /renew', 'ipconfig /all'], success: t('更新操作の完了と、更新後の設定を分けて確認できました。', 'You checked both completion of the renewal and the resulting settings.'),
@@ -2399,7 +2402,7 @@ dialog::backdrop { overflow:hidden; overscroll-behavior:contain; }
     imported: ['進捗を読み込みました。', 'Progress imported.'], importFail: ['読み込めませんでした。有効なwindowsCLIroomの進捗JSONか確認してください。現在の進捗は変更していません。', 'Could not import this file. Use a valid windowsCLIroom progress JSON. Your current progress has not changed.'],
     importConfirm: ['現在の学習データを、ファイルの内容で置き換えますか？', 'Replace your current learning data with this file?'],
     exported: ['進捗ファイルを書き出しました。', 'Progress file exported.'], erased: ['学習データを初期化しました。', 'Learning data reset.'],
-    refSearch: ['コマンド名・用途で検索', 'Search by command or purpose'], refScope: ['Windows本体ではなく、この教材が対応している書式です。すべてのコマンドやオプションを再現するものではありません。', 'These are the forms supported by this simulator, not a complete Windows command reference.'],
+    refSearch: ['コマンド名・用途で検索', 'Search by command or purpose'], refScope: ['この教材が対応するコマンドの書式です。表示される出力は学習に必要な項目の抜粋で、実機の版や設定によって異なります。', 'These are the command forms supported by this simulator. Output shows selected fields for the lessons and varies across real Windows versions and settings.'],
     sandboxGoal: ['課題や採点なしで、コマンドを自由に試せます。', 'Explore commands without a task or grading.'],
     sandboxBody: ['まずは help で一覧を見てみましょう。仮想ファイルや設定はこの練習室にだけ保存され、各レッスンの環境には影響しません。', 'Start with help. Files and settings are saved only in this playground and do not affect the lesson environments.'],
     scenario: ['環境を選ぶ', 'Choose a scenario'], scenarioNote: ['切り替えると、練習室の履歴と仮想ファイルを初期化します。', 'Switching resets the playground’s history and virtual files.'],

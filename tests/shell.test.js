@@ -258,6 +258,22 @@ test('trace paths identify actual filesystem operands independently of how paths
   assert.deepEqual(success(s, 'fsutil volume diskfree C:').trace[0].resolvedPaths, ['C:\\']);
 });
 
+test('dir labels interactive excerpts while preserving bare, piped and redirected output', () => {
+  const s = fresh();
+  const excerptNotice = '[Simulator] Directory listing (excerpt).\n';
+  const displayed = success(s, 'dir').stdout;
+  assert.ok(displayed.startsWith(excerptNotice));
+  assert.match(Shell.run(s, 'dir', {language: 'ja'}).stdout, /一覧の抜粋/);
+  const bare = success(s, 'dir /b').stdout;
+  assert.match(bare, /^readme\.txt$/m);
+  assert.doesNotMatch(bare, /Simulator|Volume in drive|File\(s\)/);
+  assert.equal(success(s, 'dir /b | findstr /i /l readme.txt').stdout, 'readme.txt\n');
+  const listing = displayed.slice(excerptNotice.length);
+  assert.equal(success(s, 'dir | more').stdout, listing);
+  success(s, 'dir > listing.txt');
+  assert.equal(success(s, 'type listing.txt').stdout, listing);
+});
+
 test('each pipeline trace captures cwd before its own command executes', () => {
   const s = fresh();
   const traces = success(s, 'cd Logs | type app.log | findstr ERROR').trace;

@@ -62,11 +62,15 @@ test('DHCP renewal reports success and advances the displayed lease without chan
   const readLease = stdout => stdout.split('\n').filter(line => /Lease (Obtained|Expires)/.test(line));
   const initialLease = readLease(before);
   assert.equal(initialLease.length, 2);
+  assert.match(initialLease[0], /2026-10-28 00:00:00 UTC$/);
+  assert.match(initialLease[1], /2026-10-28 08:00:00 UTC$/);
   const renewal = run(s, 'ipconfig', '/renew', 'Wi-Fi');
   assert.equal(renewal.code, 0);
   assert.match(renewal.stdout, /DHCP lease renewed for Wi-Fi/);
   const after = run(s, 'ipconfig', '/all').stdout;
   assert.notDeepEqual(readLease(after), initialLease);
+  assert.match(after, /Lease Obtained.*2026-10-28 00:15:00 UTC/m);
+  assert.match(after, /Lease Expires.*2026-10-28 08:15:00 UTC/m);
   assert.equal(after.replace(/^.*Lease (Obtained|Expires).*\n/gm, ''), before.replace(/^.*Lease (Obtained|Expires).*\n/gm, ''));
   const restored = Network.restore(JSON.parse(JSON.stringify(s.net)), 'dns-wrong');
   assert.deepEqual(readLease(run({net: restored}, 'ipconfig', '/all').stdout), readLease(after));

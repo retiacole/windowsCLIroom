@@ -20,7 +20,7 @@
     ['exit', 'exit', '教材の終了方法を案内', 'Explain how to leave the simulator'],
     ['echo', 'echo text', '文字列を表示（> と >> でファイルに記録）', 'Print text; use > or >> to save it'],
     ['cd', 'cd [/d] [path] | D:', '現在のフォルダーを表示・移動', 'Show or change the working directory'],
-    ['dir', 'dir [path] [/a] [/b] [/s]', 'フォルダーの内容を表示', 'List files and directories'],
+    ['dir', 'dir [path] [/a] [/b] [/s]', 'フォルダーの内容を表示（要点の抜粋）。/b は名前だけを表示します。', 'List files and directories with selected fields. /b lists names only.'],
     ['type', 'type file [file ...]', 'テキストファイルの内容を表示', 'Display text file contents'],
     ['more', 'more [file] | command | more', 'テキストを表示（この演習ではページ分割なし）', 'Display text (without interactive pagination in this simulator)'],
     ['findstr', 'findstr [/i] [/n] [/l] [/c:"literal text"] pattern [file ...]', '文字列を含む行を抽出（リテラル検索のみ）', 'Filter matching lines; this simulator supports literal search only'],
@@ -311,7 +311,10 @@
         let files = target.dir ? Object.values(session.files).filter(f => f.path.toLowerCase() !== path.toLowerCase() && (options.has('/s') ? f.path.toLowerCase().startsWith(path.toLowerCase().replace(/\\$/, '') + '\\') : parent(f.path).toLowerCase() === path.toLowerCase())) : [target];
         files.sort((a, b) => a.path.localeCompare(b.path, 'en'));
         if (options.has('/b')) return ok(files.map(f => options.has('/s') ? f.path : basename(f.path)).join('\n') + (files.length ? '\n' : ''));
-        return ok(' Volume in drive ' + path[0] + ' is ' + (path[0] === 'C' ? 'Windows' : 'Support') + '\n Directory of ' + path + '\n\n' + files.map(f => '10/28/2026  09:00 AM    ' + (f.dir ? '<DIR>         ' : String(f.content.length).padStart(14) + ' ') + (options.has('/s') ? f.path : basename(f.path))).join('\n') + '\n' + files.filter(f => !f.dir).length + ' File(s)\n' + files.filter(f => f.dir).length + ' Dir(s)\n');
+        const notice = context.interactive ? (language === 'ja'
+          ? '[シミュレーター] ディレクトリ一覧の抜粋です。\n'
+          : '[Simulator] Directory listing (excerpt).\n') : '';
+        return ok(notice + ' Volume in drive ' + path[0] + ' is ' + (path[0] === 'C' ? 'Windows' : 'Support') + '\n Directory of ' + path + '\n\n' + files.map(f => '10/28/2026  09:00 AM    ' + (f.dir ? '<DIR>         ' : String(f.content.length).padStart(14) + ' ') + (options.has('/s') ? f.path : basename(f.path))).join('\n') + '\n' + files.filter(f => !f.dir).length + ' File(s)\n' + files.filter(f => f.dir).length + ' Dir(s)\n');
       }
       case 'type':
         if (!args.length || args.some(a => a.startsWith('/'))) return unsupported(name);
@@ -517,7 +520,7 @@
       let stdin = '';
       for (const segment of segments) {
         const command = segment.tokens[0], name = canonical(command), args = segment.tokens.slice(1);
-        const cwd = session.cwd, context = { language, resolvedPaths: [] };
+        const cwd = session.cwd, context = { language, resolvedPaths: [], interactive: segments.length === 1 && !segment.redir };
         let answer, outputMetadata = {};
         try {
           let outputPath;

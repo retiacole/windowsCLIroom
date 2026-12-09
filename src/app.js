@@ -57,7 +57,7 @@
     imported: ['進捗を読み込みました。', 'Progress imported.'], importFail: ['読み込めませんでした。有効なwindowsCLIroomの進捗JSONか確認してください。現在の進捗は変更していません。', 'Could not import this file. Use a valid windowsCLIroom progress JSON. Your current progress has not changed.'],
     importConfirm: ['現在の学習データを、ファイルの内容で置き換えますか？', 'Replace your current learning data with this file?'],
     exported: ['進捗ファイルを書き出しました。', 'Progress file exported.'], erased: ['学習データを初期化しました。', 'Learning data reset.'],
-    refSearch: ['コマンド名・用途で検索', 'Search by command or purpose'], refScope: ['Windows本体ではなく、この教材が対応している書式です。すべてのコマンドやオプションを再現するものではありません。', 'These are the forms supported by this simulator, not a complete Windows command reference.'],
+    refSearch: ['コマンド名・用途で検索', 'Search by command or purpose'], refScope: ['この教材が対応するコマンドの書式です。表示される出力は学習に必要な項目の抜粋で、実機の版や設定によって異なります。', 'These are the command forms supported by this simulator. Output shows selected fields for the lessons and varies across real Windows versions and settings.'],
     sandboxGoal: ['課題や採点なしで、コマンドを自由に試せます。', 'Explore commands without a task or grading.'],
     sandboxBody: ['まずは help で一覧を見てみましょう。仮想ファイルや設定はこの練習室にだけ保存され、各レッスンの環境には影響しません。', 'Start with help. Files and settings are saved only in this playground and do not affect the lesson environments.'],
     scenario: ['環境を選ぶ', 'Choose a scenario'], scenarioNote: ['切り替えると、練習室の履歴と仮想ファイルを初期化します。', 'Switching resets the playground’s history and virtual files.'],
